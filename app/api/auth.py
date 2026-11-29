@@ -15,7 +15,13 @@ _bearer = HTTPBearer(auto_error=False)
 def issue_token(username: str) -> str:
     s = get_settings()
     now = datetime.now(timezone.utc)
-    payload = {"sub": username, "iat": now, "exp": now + timedelta(minutes=s.jwt_expiry_minutes)}
+    payload = {
+        "sub": username,
+        "iat": now,
+        "exp": now + timedelta(minutes=s.jwt_expiry_minutes),
+        "iss": s.jwt_issuer,
+        "aud": s.jwt_audience,
+    }
     return jwt.encode(payload, s.jwt_secret, algorithm=s.jwt_algorithm)
 
 
@@ -26,9 +32,16 @@ def current_user(
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Missing bearer token")
     s = get_settings()
     try:
-        payload = jwt.decode(creds.credentials, s.jwt_secret, algorithms=[s.jwt_algorithm])
+        payload = jwt.decode(
+            creds.credentials,
+            s.jwt_secret,
+            algorithms=[s.jwt_algorithm],
+            audience=s.jwt_audience,
+            issuer=s.jwt_issuer,
+            options={"require": ["exp", "iat", "sub", "iss", "aud"]},
+        )
     except jwt.PyJWTError as exc:
-        raise HTTPException(status.HTTP_401_UNAUTHORIZED, f"Invalid token: {exc}") from exc
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Invalid or expired token") from exc
     user = get_user_by_username(payload.get("sub", ""))
     if user is None or not user["is_active"]:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Unknown or inactive user")

@@ -88,11 +88,12 @@ def health() -> dict:
 
 @app.post("/auth/dev-token")
 def dev_token(body: TokenRequest) -> dict:
-    if get_settings().app_env == "production":
+    s = get_settings()
+    if not s.enable_dev_auth or s.app_env not in {"development", "test"}:
         raise HTTPException(404)
     if get_user_by_username(body.username) is None:
         raise HTTPException(404, "Unknown user")
-    return {"access_token": issue_token(body.username), "token_type": "bearer"}
+    return {"access_token": issue_token(body.username), "token_type": "bearer"}  # nosec B105 - OAuth token type, not a secret
 
 
 @app.post("/copilot/requests")

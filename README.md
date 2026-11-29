@@ -63,7 +63,7 @@ These sets are small and hand-labelled, so treat them as regression tests rather
 
 ## Tests
 
-33 pytest tests, all run against an isolated SQLite database. Nothing has to be set up beforehand.
+40 pytest tests, all run against an isolated SQLite database. Nothing has to be set up beforehand.
 
 - Full HITL lifecycle, both in-process and over HTTP
 - Self-approval, non-Security approvers and requesters without the approver role are all refused, and the graph re-prompts
@@ -84,11 +84,18 @@ python scripts/run_eval.py
 
 ```bash
 cp .env.example .env              # LLM_PROVIDER=offline needs no keys
-docker compose up --build         # Postgres + API on :8000
+export JWT_SECRET=$(openssl rand -hex 32)
+
+# Production-like (APP_ENV=production, dev login disabled, ports bound to localhost)
+docker compose up --build
+
+# Local demo with the /auth/dev-token shortcut used in the examples below
+APP_ENV=development ENABLE_DEV_AUTH=true docker compose up --build
+
 # or locally with SQLite:
-DATABASE_URL=sqlite:///./copilot.db python -m app.database.init_db
-DATABASE_URL=sqlite:///./copilot.db python -m app.database.seed
-DATABASE_URL=sqlite:///./copilot.db uvicorn app.api.main:app --reload
+export DATABASE_URL=sqlite:///./copilot.db APP_ENV=development ENABLE_DEV_AUTH=true
+python -m app.database.init_db && python -m app.database.seed
+uvicorn app.api.main:app --reload
 ```
 
 ```bash
@@ -111,6 +118,28 @@ curl -s -X POST localhost:8000/copilot/threads/<thread_id>/decision \
 To use a real model, set `LLM_PROVIDER=azure` (or `openai` / `gemini`) and fill in its keys in `.env`. Install `requirements-optional.txt` to turn on dense+BM25 hybrid retrieval and Langfuse tracing.
 
 Start the MCP server with `python app/mcp/servers/incident_server.py`.
+
+## Security
+
+A security audit was carried out on 2026-11-29 using Bandit, pip-audit, detect-secrets and a manual review. Each fix below has a regression test in `tests/test_security.py`.
+
+| Finding | Fix |
+| --- | --- |
+| The `/auth/dev-token` endpoint was live in the Docker deployment (it was only disabled when `APP_ENV` was exactly `production`). Anyone could mint a Security-approver token. | Dev login now needs an explicit `ENABLE_DEV_AUTH=true` and is refused outside development and test. Compose now defaults to `APP_ENV=production`. |
+| The default JWT secret was accepted in any environment, so tokens could be forged. | The service refuses to start outside development and test unless `JWT_SECRET` is at least 32 random characters. Compose requires the variable to be set. |
+| JWTs without `exp` were accepted, and there were no issuer or audience checks. | `exp`, `iat`, `sub`, `iss` and `aud` are now required and validated. |
+| Two approvals at the same moment could grant the same entitlement twice (a check-then-act race). | The approval is now an atomic compare-and-set on `status='pending'`, with the entitlement written in the same transaction. |
+| `%` and `_` in an incident search were treated as LIKE wildcards. | User input is escaped, so those characters are matched literally. |
+| Incident text from the database reached the LLM without sanitising, a route for indirect prompt injection. | Instruction-like text is removed, and the data is wrapped in `<untrusted_data>` tags. |
+| Postgres and the API were published on every network interface. | Both are bound to `127.0.0.1`. |
+| `mcp` 2.0.0 had 5 CVEs (session exhaustion, cross-origin redirects, missing token-audience checks, remote `$ref` resolution, OAuth issuer validation). | Upgraded to `mcp==2.2.0`. |
+| The pinned requirements could not be installed together (a `langgraph-checkpoint` conflict). | Re-pinned to the exact set the tests ran against. |
+| CI jobs ran with GitHub's default token permissions. | CI now runs with `permissions: contents: read`. |
+
+Remaining risks, accepted for now:
+- The MCP server runs on stdio and does not authenticate its caller. A connected client can create (but not approve) requests on behalf of any user ID.
+- The API has no rate limiting; it should sit behind a gateway.
+- The audit log is append-only by convention only. No database grants enforce it.
 
 ## Seed users
 

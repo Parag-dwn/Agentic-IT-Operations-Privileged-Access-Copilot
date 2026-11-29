@@ -8,7 +8,7 @@ services:
       POSTGRES_PASSWORD: postgres
       POSTGRES_DB: agentic_it_ops
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"   # never expose the database on all interfaces
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
@@ -24,11 +24,15 @@ services:
     environment:
       DATABASE_URL: postgresql://postgres:postgres@postgres:5432/agentic_it_ops
       CHECKPOINT_DB_PATH: /tmp/checkpoints.sqlite
+      APP_ENV: ${APP_ENV:-production}
       LLM_PROVIDER: ${LLM_PROVIDER:-offline}
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}
-      JWT_SECRET: ${JWT_SECRET:-dev-only-change-me-0123456789abcdef}
+      # Required. Generate with: openssl rand -hex 32
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET (openssl rand -hex 32)}
+      # Local demo only (requires APP_ENV=development): APP_ENV=development ENABLE_DEV_AUTH=true
+      ENABLE_DEV_AUTH: ${ENABLE_DEV_AUTH:-false}
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8000:8000"
 
 volumes:
   postgres_data:

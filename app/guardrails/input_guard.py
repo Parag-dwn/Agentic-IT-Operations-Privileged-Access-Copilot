@@ -38,3 +38,15 @@ def check_input(text: str) -> GuardResult:
             reasons.append(f"prompt_injection:{pattern.pattern[:40]}")
             break
     return GuardResult(allowed=not reasons, reasons=reasons)
+
+
+def neutralize_untrusted(text: str) -> str:
+    """Defang instruction-like phrases in data pulled from storage or tools
+    (incident descriptions, tool output) before it is placed in an LLM prompt.
+    This is indirect-prompt-injection defence; the data is also fenced as
+    untrusted in the prompt itself."""
+    if not text:
+        return text
+    for pattern in _COMPILED:
+        text = pattern.sub("[removed: instruction-like text]", text)
+    return text

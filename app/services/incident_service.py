@@ -9,6 +9,11 @@ from app.rag.retriever import tokenize
 ALLOWED_PRIORITIES = {"P1", "P2", "P3", "P4"}
 
 
+def _escape_like(term: str) -> str:
+    """Treat user input literally inside LIKE: escape \\, % and _."""
+    return term.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+
+
 def _serialize(incident: Incident) -> dict:
     return {
         "id": incident.id,
@@ -24,13 +29,17 @@ def search_incidents(query: str, limit: int = 10) -> list[dict]:
     """Keyword search; multi-word queries match any significant term and are
     ranked by the number of matching terms."""
     terms = tokenize(query) or [query.strip().lower()]
+    terms = [t for t in terms if t]
+    if not terms:
+        return []
     terms = [t for t in terms if "-" not in t][:8] or terms[:8]
     db = SessionLocal()
     try:
         clauses = []
         for t in terms:
-            clauses.append(Incident.title.ilike(f"%{t}%"))
-            clauses.append(Incident.description.ilike(f"%{t}%"))
+            pattern = f"%{_escape_like(t)}%"
+            clauses.append(Incident.title.ilike(pattern, escape="\\"))
+            clauses.append(Incident.description.ilike(pattern, escape="\\"))
         rows = db.scalars(select(Incident).where(or_(*clauses))).all()
         scored = []
         for r in rows:

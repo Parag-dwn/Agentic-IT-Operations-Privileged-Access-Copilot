@@ -6,6 +6,7 @@ os.environ["DATABASE_URL"] = f"sqlite:///{_tmp}/test.db"
 os.environ["CHECKPOINT_DB_PATH"] = f"{_tmp}/checkpoints.sqlite"
 os.environ["LLM_PROVIDER"] = "offline"
 os.environ["APP_ENV"] = "test"
+os.environ["ENABLE_DEV_AUTH"] = "true"
 
 import pytest  # noqa: E402
 

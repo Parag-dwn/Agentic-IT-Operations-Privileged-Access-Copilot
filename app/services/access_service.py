@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import json
 
-from sqlalchemy import select
+from sqlalchemy import select, update
 
 from app.database.database import SessionLocal
 from app.database.models import AccessRequest, Entitlement, User
@@ -132,9 +132,19 @@ def _decide(
                 "Segregation of duties: a user may not decide their own request "
                 "(PAM-001 §5)"
             )
-        request.status = status
-        request.approved_by = decided_by.strip()
-        request.decision_reason = reason
+        # Compare-and-set: only one concurrent decision can move the row out of
+        # 'pending'. The entitlement is inserted in the same transaction, so a
+        # request can never be granted twice.
+        result = db.execute(
+            update(AccessRequest)
+            .where(AccessRequest.id == request_id, AccessRequest.status == "pending")
+            .values(status=status, approved_by=decided_by.strip(), decision_reason=reason)
+        )
+        if result.rowcount != 1:
+            db.rollback()
+            current = db.get(AccessRequest, request_id)
+            db.refresh(current)
+            raise ValueError(f"Access request {request_id} is already {current.status}")
         if status in {"approved", "auto_approved"}:
             db.add(
                 Entitlement(
