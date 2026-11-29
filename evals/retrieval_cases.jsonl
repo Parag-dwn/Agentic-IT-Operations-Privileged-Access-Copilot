@@ -1,0 +1,14 @@
+{"query": "Can I approve my own access request?", "relevant_chunk": "PAM-001:5"}
+{"query": "Which resources are tier 0?", "relevant_chunk": "PAM-001:2"}
+{"query": "Engineering user wants finance-db access", "relevant_chunk": "PAM-001:4"}
+{"query": "When can access be approved automatically?", "relevant_chunk": "PAM-001:6"}
+{"query": "How long does production admin access last?", "relevant_chunk": "PAM-001:7"}
+{"query": "Do I need read access before write access?", "relevant_chunk": "PAM-001:3"}
+{"query": "VPN authentication failing after certificate rotation", "relevant_chunk": "IR-002:2"}
+{"query": "Database slow after deploy connection pool", "relevant_chunk": "IR-002:3"}
+{"query": "What is a P1 incident and response time?", "relevant_chunk": "IR-002:1"}
+{"query": "Emergency break-glass access during an outage", "relevant_chunk": "IR-002:4"}
+{"query": "How often to post status updates?", "relevant_chunk": "IR-002:5"}
+{"query": "Can we send Aadhaar or PAN numbers to an AI model?", "relevant_chunk": "DP-003:1"}
+{"query": "May the AI assistant execute privileged changes without approval?", "relevant_chunk": "DP-003:2"}
+{"query": "How long are audit records retained?", "relevant_chunk": "DP-003:3"}

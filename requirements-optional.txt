@@ -1,0 +1,6 @@
+# Dense retrieval (fused with BM25 via RRF when installed)
+fastembed==0.8.0
+# Gemini provider
+langchain-google-genai
+# Tracing
+langfuse

@@ -1,22 +1,14 @@
 from app.database.database import SessionLocal
 from app.database.models import Incident, User
+from app.database.seed import seed_database
 
 
-def test_database_has_users():
+def test_seed_is_idempotent():
+    seed_database()
+    seed_database()
     db = SessionLocal()
-
     try:
-        users = db.query(User).all()
-        assert len(users) >= 1
-    finally:
-        db.close()
-
-
-def test_database_has_incidents():
-    db = SessionLocal()
-
-    try:
-        incidents = db.query(Incident).all()
-        assert len(incidents) >= 1
+        assert db.query(User).count() == 5
+        assert db.query(Incident).count() == 4
     finally:
         db.close()

@@ -2,7 +2,9 @@ from app.database.database import engine
 from app.database.models import Base
 
 
-def init_db():
+def init_db(drop: bool = False) -> None:
+    if drop:
+        Base.metadata.drop_all(bind=engine)
     Base.metadata.create_all(bind=engine)
 
 

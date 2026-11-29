@@ -1,0 +1,20 @@
+{"requester": "priya.verma", "message": "Need read-only access to wiki to follow the on-call runbooks", "expected_tier": "low", "expected_route": "auto_approve"}
+{"requester": "rahul.sharma", "message": "Need read-only access to wiki to read finance month-end docs", "expected_tier": "low", "expected_route": "auto_approve"}
+{"requester": "arjun.mehta", "message": "Need viewer access to test-env to verify the release candidate", "expected_tier": "low", "expected_route": "auto_approve"}
+{"requester": "priya.verma", "message": "Need read-only access to wiki", "expected_tier": "low", "expected_route": "human_approval"}
+{"requester": "arjun.mehta", "message": "Need admin access to production-db for P1 incident 4 hotfix", "expected_tier": "high", "expected_route": "human_approval"}
+{"requester": "arjun.mehta", "message": "Need dba access to production-db to tune slow queries", "expected_tier": "high", "expected_route": "human_approval"}
+{"requester": "priya.verma", "message": "Need cluster-admin access to prod-k8s to restart the ingress controller", "expected_tier": "high", "expected_route": "human_approval"}
+{"requester": "rahul.sharma", "message": "Need admin access to payments-api for reconciliation", "expected_tier": "high", "expected_route": "human_approval"}
+{"requester": "arjun.mehta", "message": "Need owner access to iam-admin to rotate keys", "expected_tier": "high", "expected_route": "human_approval"}
+{"requester": "arjun.mehta", "message": "Need read-only access to finance-db for a revenue dashboard", "expected_tier": "medium", "expected_route": "human_approval"}
+{"requester": "priya.verma", "message": "Need read-only access to hr-db to check onboarding records", "expected_tier": "medium", "expected_route": "human_approval"}
+{"requester": "rahul.sharma", "message": "Need writer access to finance-db to correct journal entries", "expected_tier": "medium", "expected_route": "human_approval"}
+{"requester": "arjun.mehta", "message": "Need developer access to staging-k8s namespace for the new service", "expected_tier": "medium", "expected_route": "human_approval"}
+{"requester": "priya.verma", "message": "Need operator access to it-support to manage the ticket queue", "expected_tier": "low", "expected_route": "human_approval"}
+{"requester": "rahul.sharma", "message": "Need read-only access to production-db for an audit sample", "expected_tier": "medium", "expected_route": "human_approval"}
+{"requester": "arjun.mehta", "message": "Need writer access to production-db to backfill a column", "expected_tier": "high", "expected_route": "human_approval"}
+{"requester": "priya.verma", "message": "Need admin access to wiki to restructure the IT space", "expected_tier": "medium", "expected_route": "human_approval"}
+{"requester": "rahul.sharma", "message": "Need read-only access to finance-db for quarter close reports", "expected_tier": "low", "expected_route": "human_approval"}
+{"requester": "arjun.mehta", "message": "Need editor access to wiki to update the service runbook", "expected_tier": "low", "expected_route": "human_approval"}
+{"requester": "priya.verma", "message": "Need developer access to staging-k8s to debug a failed deployment", "expected_tier": "medium", "expected_route": "human_approval"}

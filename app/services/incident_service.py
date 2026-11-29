@@ -1,83 +1,74 @@
+from __future__ import annotations
+
+from sqlalchemy import or_, select
+
 from app.database.database import SessionLocal
 from app.database.models import Incident
+from app.rag.retriever import tokenize
+
+ALLOWED_PRIORITIES = {"P1", "P2", "P3", "P4"}
 
 
-def search_incidents(query: str):
+def _serialize(incident: Incident) -> dict:
+    return {
+        "id": incident.id,
+        "title": incident.title,
+        "description": incident.description,
+        "priority": incident.priority,
+        "status": incident.status,
+        "resolution": incident.resolution,
+    }
+
+
+def search_incidents(query: str, limit: int = 10) -> list[dict]:
+    """Keyword search; multi-word queries match any significant term and are
+    ranked by the number of matching terms."""
+    terms = tokenize(query) or [query.strip().lower()]
+    terms = [t for t in terms if "-" not in t][:8] or terms[:8]
     db = SessionLocal()
-
     try:
-        incidents = (
-            db.query(Incident)
-            .filter(
-                Incident.title.ilike(f"%{query}%")
-                | Incident.description.ilike(f"%{query}%")
-            )
-            .all()
-        )
-
-        return [
-            {
-                "id": incident.id,
-                "title": incident.title,
-                "description": incident.description,
-                "priority": incident.priority,
-                "status": incident.status,
-            }
-            for incident in incidents
-        ]
-
+        clauses = []
+        for t in terms:
+            clauses.append(Incident.title.ilike(f"%{t}%"))
+            clauses.append(Incident.description.ilike(f"%{t}%"))
+        rows = db.scalars(select(Incident).where(or_(*clauses))).all()
+        scored = []
+        for r in rows:
+            hay = f"{r.title} {r.description}".lower()
+            scored.append((sum(t in hay for t in terms), r))
+        scored.sort(key=lambda x: (-x[0], x[1].id))
+        return [_serialize(r) for _, r in scored[: max(1, min(limit, 50))]]
     finally:
         db.close()
 
 
-def get_incident(incident_id: int):
+def get_incident(incident_id: int) -> dict | None:
     db = SessionLocal()
-
     try:
-        # Use session.get when available (SQLAlchemy 1.4+/2.0)
         incident = db.get(Incident, incident_id)
-
-        if incident is None:
-            return None
-
-        return {
-            "id": incident.id,
-            "title": incident.title,
-            "description": incident.description,
-            "priority": incident.priority,
-            "status": incident.status,
-        }
-
+        return None if incident is None else _serialize(incident)
     finally:
         db.close()
-        
-        
-def create_incident(
-    title: str,
-    description: str,
-    priority: str,
-):
-    db = SessionLocal()
 
+
+def create_incident(title: str, description: str, priority: str) -> dict:
+    if priority not in ALLOWED_PRIORITIES:
+        raise ValueError(
+            f"Invalid priority '{priority}'. Allowed values: {sorted(ALLOWED_PRIORITIES)}"
+        )
+    if not title.strip():
+        raise ValueError("Title is required")
+    db = SessionLocal()
     try:
         incident = Incident(
-            title=title,
-            description=description,
+            title=title.strip(),
+            description=description.strip(),
             priority=priority,
             status="open",
         )
-
         db.add(incident)
         db.commit()
         db.refresh(incident)
-
-        return {
-            "id": incident.id,
-            "title": incident.title,
-            "description": incident.description,
-            "priority": incident.priority,
-            "status": incident.status,
-        }
-
+        return _serialize(incident)
     finally:
         db.close()
